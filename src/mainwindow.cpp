@@ -14,6 +14,7 @@
 #include <QVBoxLayout>
 #include <QSpinBox>
 #include <QMessageBox>
+#include <QAbstractItemModel>
 
 namespace {
 QColor actionColor(const QString &action)
@@ -230,6 +231,19 @@ MainWindow::MainWindow(QWidget *parent)
         profileTable->item(row, 3)->setText(actionSelector->currentText());
     });
     profileLayout->addWidget(profileTable);
+    auto *profileRuleCount = new QLabel(profilePage);
+    profileLayout->addWidget(profileRuleCount);
+
+    const auto updateProfileRuleCount = [profileTable, profileRuleCount] {
+        profileRuleCount->setText(QString("Правил: %1").arg(profileTable->rowCount()));
+    };
+
+    connect(profileTable->model(), &QAbstractItemModel::rowsInserted,
+            this, updateProfileRuleCount);
+    connect(profileTable->model(), &QAbstractItemModel::rowsRemoved,
+            this, updateProfileRuleCount);
+
+    updateProfileRuleCount();
 
     setCentralWidget(tabs);
     setStyleSheet(R"(
