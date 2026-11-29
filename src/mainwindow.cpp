@@ -190,7 +190,9 @@ MainWindow::MainWindow(QWidget *parent)
         profileTable->setItem(row, 0, new QTableWidgetItem(chainSelector->currentText()));
         profileTable->setItem(row, 1, new QTableWidgetItem(protocolSelector->currentText()));
         profileTable->setItem(row, 2, new QTableWidgetItem(QString::number(portInput->value())));
-        profileTable->setItem(row, 3, new QTableWidgetItem(actionSelector->currentText()));
+        auto *actionItem = new QTableWidgetItem(actionSelector->currentText());
+        actionItem->setBackground(actionColor(actionItem->text()));
+        profileTable->setItem(row, 3, actionItem);
     });
     connect(deleteRuleButton, &QPushButton::clicked, this, [this, profileTable]() {
         const int row = profileTable->currentRow();
@@ -228,7 +230,9 @@ MainWindow::MainWindow(QWidget *parent)
         profileTable->item(row, 0)->setText(chainSelector->currentText());
         profileTable->item(row, 1)->setText(protocolSelector->currentText());
         profileTable->item(row, 2)->setText(QString::number(portInput->value()));
-        profileTable->item(row, 3)->setText(actionSelector->currentText());
+        auto *actionItem = profileTable->item(row, 3);
+        actionItem->setText(actionSelector->currentText());
+        actionItem->setBackground(actionColor(actionItem->text()));
     });
     profileLayout->addWidget(profileTable);
     auto *profileRuleCount = new QLabel(profilePage);
