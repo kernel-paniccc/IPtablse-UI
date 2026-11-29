@@ -13,6 +13,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QSpinBox>
+#include <QMessageBox>
 
 namespace {
 QColor actionColor(const QString &action)
@@ -190,9 +191,21 @@ MainWindow::MainWindow(QWidget *parent)
         profileTable->setItem(row, 2, new QTableWidgetItem(QString::number(portInput->value())));
         profileTable->setItem(row, 3, new QTableWidgetItem(actionSelector->currentText()));
     });
-    connect(deleteRuleButton, &QPushButton::clicked, this, [profileTable]() {
+    connect(deleteRuleButton, &QPushButton::clicked, this, [this, profileTable]() {
         const int row = profileTable->currentRow();
-        if (row >= 0) {
+        if (row < 0) {
+            return;
+        }
+
+        const auto answer = QMessageBox::question(
+            this,
+            "Удаление правила",
+            "Удалить выбранное правило?",
+            QMessageBox::Yes | QMessageBox::No,
+            QMessageBox::No
+        );
+
+        if (answer == QMessageBox::Yes) {
             profileTable->removeRow(row);
         }
     });
