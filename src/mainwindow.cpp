@@ -87,6 +87,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *profileLayout = new QVBoxLayout(profilePage);
     auto *profileTable = new QTableWidget(0, 4, profilePage);
     profileTable->setHorizontalHeaderLabels({"Цепочка", "Протокол", "Порт назначения", "Действие"});
+    profileTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     profileTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     auto *profileButtons = new QHBoxLayout;
     auto *editRuleButton = new QPushButton("Изменить", profilePage);
