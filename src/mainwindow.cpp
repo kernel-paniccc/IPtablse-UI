@@ -234,6 +234,13 @@ MainWindow::MainWindow(QWidget *parent)
         actionItem->setText(actionSelector->currentText());
         actionItem->setBackground(actionColor(actionItem->text()));
     });
+    auto *editHint = new QLabel(
+        "Чтобы изменить правило, дважды нажми на строку, "
+        "поменяй значения в форме и нажми «Изменить».",
+        profilePage
+    );
+    editHint->setWordWrap(true);
+    profileLayout->addWidget(editHint);
     profileLayout->addWidget(profileTable);
     auto *profileRuleCount = new QLabel(profilePage);
     profileLayout->addWidget(profileRuleCount);
