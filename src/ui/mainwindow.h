@@ -1,7 +1,7 @@
 #pragma once
 
-#include "networkmonitor.h"
-#include "ruleprofile.h"
+#include "monitoring/networkmonitor.h"
+#include "profile/ruleprofile.h"
 
 #include <QMainWindow>
 

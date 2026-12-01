@@ -1,5 +1,5 @@
 #include "mainwindow.h"
-#include "iptablesloader.h"
+#include "monitoring/iptablesloader.h"
 #include "trafficwidget.h"
 
 #include <QAbstractItemView>
@@ -10,7 +10,7 @@
 #include <QPushButton>
 #include <QTabWidget>
 #include <QTableWidget>
-#include "profilestorage_json.h"
+#include "storage/profilestorage_json.h"
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QMessageBox>
