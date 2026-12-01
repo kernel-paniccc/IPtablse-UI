@@ -15,6 +15,9 @@
 #include <QVBoxLayout>
 #include <QSpinBox>
 
+#include "profilestorage_json.h"
+#include <QFileDialog>
+
 namespace {
 QColor actionColor(const QString &action)
 {
@@ -205,6 +208,7 @@ MainWindow::MainWindow(QWidget *parent)
             showRule(row, rule);
         }
     });
+    
     connect(profileTable, &QTableWidget::itemSelectionChanged, this, [=] {
         const auto items = profileTable->selectedItems();
         if (items.isEmpty()) return;
@@ -227,6 +231,53 @@ MainWindow::MainWindow(QWidget *parent)
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes
                 && profile_.removeRule(profileTable->item(row, 0)->data(Qt::UserRole).toInt()))
             profileTable->removeRow(row);
+    });
+    auto *fileButtons = new QHBoxLayout;
+    auto *openButton = new QPushButton("Открыть профиль", profilePage);
+    auto *saveButton = new QPushButton("Сохранить профиль", profilePage);
+    fileButtons->addWidget(openButton);
+    fileButtons->addWidget(saveButton);
+    fileButtons->addStretch();
+    profileLayout->addLayout(fileButtons);
+
+    connect(saveButton, &QPushButton::clicked, this, [this] {
+        const QString path = QFileDialog::getSaveFileName(
+            this, "Сохранить профиль", QString(), "JSON профиль (*.json)");
+        if (path.isEmpty())
+            return;
+        const auto &rules = profile_.rules();
+        const QList<ProfileRule> list(rules.begin(), rules.end());
+        QString error;
+        if (!ProfileStorageJson().save(list, path, &error)) {
+            QMessageBox::warning(this, "Ошибка сохранения", error);
+            return;
+        }
+        QMessageBox::information(this, "Сохранено",
+            QString("Профиль сохранён: %1").arg(path));
+    });
+
+    connect(openButton, &QPushButton::clicked, this, [this, profileTable, showRule] {
+        const QString path = QFileDialog::getOpenFileName(
+            this, "Открыть профиль", QString(), "JSON профиль (*.json)");
+        if (path.isEmpty())
+            return;
+        ProfileStorageJson storage;
+        const StorageResult result = storage.load(path);
+        if (!result.success) {
+            QMessageBox::warning(this, "Ошибка загрузки", result.errorMessage);
+            return;
+        }
+        profile_.clear();
+        for (const auto &rule : result.rules) {
+            ProfileRule copy = rule;
+            profile_.addRule(copy);
+        }
+        profileTable->setRowCount(0);
+        for (const auto &rule : profile_.rules()) {
+            const int row = profileTable->rowCount();
+            profileTable->insertRow(row);
+            showRule(row, rule);
+        }
     });
     auto *editHint = new QLabel(
         "Чтобы изменить правило, выбери строку, "
