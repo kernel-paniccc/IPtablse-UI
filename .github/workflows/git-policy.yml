@@ -64,6 +64,11 @@ jobs:
           wait "$pid" || status=$?
           test "$status" -eq 143
 
+      - name: Test two-service deployment and persistence
+        run: sh deploy/check-compose.sh
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --tail=80
   rollback:
     needs: [naming, build]
     if: >-

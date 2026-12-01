@@ -1,5 +1,7 @@
 #include "ruleprofile.h"
 #include <algorithm>
+#include <limits>
+#include <QSet>
 #include <QStringList>
 
 // Добавление правила с уникальным идентификатором
@@ -10,7 +12,11 @@ bool RuleProfile::addRule(ProfileRule& rule, QString* errorMessage)
     }
 
     // Присваиваем уникальный ID и увеличиваем счетчик
-    rule.id = nextId_++;
+    if (nextId_ >= std::numeric_limits<int>::max()) {
+        if (errorMessage) *errorMessage = "Исчерпаны ID правил.";
+        return false;
+    }
+    rule.id = static_cast<int>(nextId_++);
     rules_.push_back(rule);
     return true;
 }
@@ -81,4 +87,21 @@ std::vector<ProfileRule> RuleProfile::filterByPort(int port) const {
     std::copy_if(rules_.begin(), rules_.end(), std::back_inserter(out),
         [port](const ProfileRule& r){ return r.destinationPort == port; });
     return out;
+}
+bool RuleProfile::replaceRules(const QList<ProfileRule>& rules, QString* errorMessage)
+{
+    QSet<int> ids;
+    int highest = 0;
+    for (const auto& rule : rules) {
+        if (!validateRule(rule, errorMessage)) return false;
+        if (rule.id <= 0 || rule.id == std::numeric_limits<int>::max() || ids.contains(rule.id)) {
+            if (errorMessage) *errorMessage = "Недопустимый ID правила.";
+            return false;
+        }
+        ids.insert(rule.id);
+        highest = std::max(highest, rule.id);
+    }
+    rules_.assign(rules.begin(), rules.end());
+    nextId_ = qint64(highest) + 1;
+    return true;
 }
