@@ -26,6 +26,7 @@ private:
     QLabel *sourceStatus_ = nullptr;
     QLabel *trafficStats_ = nullptr;
     TrafficWidget *trafficChart_ = nullptr;
+    QByteArray profileRevision_;
     RuleProfile profile_;
     NetworkMonitor networkMonitor_;
 };

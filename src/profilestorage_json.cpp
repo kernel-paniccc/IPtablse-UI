@@ -8,9 +8,7 @@
 #include <QJsonObject>
 #include <QSaveFile>
 
-bool ProfileStorageJson::save(const QList<ProfileRule>& rules,
-                              const QString& filePath,
-                              QString* errorMessage)
+QByteArray ProfileStorageJson::encode(const QList<ProfileRule>& rules)
 {
     // 1. Сериализация: QList<ProfileRule> -> QJsonArray
     QJsonArray array;
@@ -25,7 +23,14 @@ bool ProfileStorageJson::save(const QList<ProfileRule>& rules,
     }
 
     const QJsonDocument document(array);
-    const QByteArray payload = document.toJson(QJsonDocument::Indented);
+    return document.toJson(QJsonDocument::Indented);
+}
+
+bool ProfileStorageJson::save(const QList<ProfileRule>& rules,
+                              const QString& filePath,
+                              QString* errorMessage)
+{
+    const QByteArray payload = encode(rules);
 
     // 2. Атомарная запись через QSaveFile:
     //    сначала пишем во временный файл, commit() делает rename.
@@ -60,8 +65,13 @@ StorageResult ProfileStorageJson::load(const QString& filePath)
     if (!file.open(QIODevice::ReadOnly))
         return {false, file.errorString(), {}};
 
+    return decode(file.readAll());
+}
+
+StorageResult ProfileStorageJson::decode(const QByteArray& data)
+{
     QJsonParseError error;
-    const auto document = QJsonDocument::fromJson(file.readAll(), &error);
+    const auto document = QJsonDocument::fromJson(data, &error);
     if (error.error != QJsonParseError::NoError)
         return {false, error.errorString(), {}};
     if (!document.isArray())

@@ -2,6 +2,7 @@
 
 #include "profilerule.h"
 #include <vector>
+#include <QList>
 #include <QString>
 #include <optional>
 
@@ -18,11 +19,12 @@ public:
     std::vector<ProfileRule> filterByProtocol(const QString& proto) const;
     std::vector<ProfileRule> filterByPort(int port) const;
     
+    bool replaceRules(const QList<ProfileRule>& rules, QString* errorMessage);
     void clear() { rules_.clear(); nextId_ = 1; }
 
     static bool validateRule(const ProfileRule& rule, QString* errorMessage = nullptr);
 
 private:
     std::vector<ProfileRule> rules_;
-    int nextId_ = 1;
+    qint64 nextId_ = 1;
 };

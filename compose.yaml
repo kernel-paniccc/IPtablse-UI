@@ -1,0 +1,28 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "127.0.0.1:${UI_PORT:-6080}:6080"
+    environment:
+      PROFILE_URL: http://storage:8080/profile
+      PROFILE_FILE: /exchange/profile.json
+    volumes:
+      - "${PROFILE_DIR:-./exchange}:/exchange"
+    depends_on:
+      storage:
+        condition: service_healthy
+  storage:
+    image: python:3.12-slim
+    command: ["python", "/srv/storage.py"]
+    volumes:
+      - ./deploy/storage.py:/srv/storage.py:ro
+      - profile-db:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/profile',timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  profile-db:
