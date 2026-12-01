@@ -8,10 +8,10 @@
 
 | Тип в RFC      | Класс в проекте            | Файл                        |
 |----------------|----------------------------|-----------------------------|
-| `Rule`         | `ProfileRule`              | `src/profilerule.h`         |
-| `RuleDraft`    | `ProfileRule`              | `src/profilerule.h`         |
-| `OperationResult` | `OperationResult`       | `src/operationresult.h`     |
-| `TrafficSample`   | `TrafficSample`         | `src/trafficsample.h`       |
+| `Rule`         | `ProfileRule`              | `src/profile/profilerule.h`         |
+| `RuleDraft`    | `ProfileRule`              | `src/profile/profilerule.h`         |
+| `OperationResult` | `OperationResult`       | `src/core/operationresult.h`     |
+| `TrafficSample`   | `TrafficSample`         | `src/monitoring/trafficsample.h`       |
 | `RuleSnapshot` | — отложено до Stage C      | (появится с SQLite-логом)   |
 
 > **Почему `Rule` и `RuleDraft` — один тип `ProfileRule`?**
@@ -24,8 +24,8 @@
 
 | Контракт в RFC        | Интерфейс в проекте        | Файл                        |
 |-----------------------|----------------------------|-----------------------------|
-| iptables-коннектор    | `IptablesConnector`        | `src/iptablesconnector.h`   |
-| Traffic-коннектор     | `TrafficConnector`         | `src/trafficconnector.h`    |
+| iptables-коннектор    | `IptablesConnector`        | `src/monitoring/iptablesconnector.h`   |
+| Traffic-коннектор     | `TrafficConnector`         | `src/monitoring/trafficconnector.h`    |
 
 UI (`MainWindow`, будущий `ConstructorWidget`) работает **только** через эти
 интерфейсы, а не через конкретные `IptablesLoader` / `NetworkMonitor`.

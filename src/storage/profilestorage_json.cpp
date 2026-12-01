@@ -1,5 +1,5 @@
 #include "profilestorage_json.h"
-#include "ruleprofile.h"
+#include "profile/ruleprofile.h"
 #include <QFile>
 #include <QSet>
 
