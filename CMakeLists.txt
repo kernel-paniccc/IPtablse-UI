@@ -13,7 +13,7 @@ qt_add_executable(iptables-ui
     src/main.cpp
     src/mainwindow.cpp
     src/mainwindow.h
-    src/iptablesrule.h 
+    src/iptablesrule.h
     src/iptablesloader.cpp
     src/iptablesloader.h
     src/networkmonitor.cpp
@@ -21,6 +21,16 @@ qt_add_executable(iptables-ui
     src/trafficwidget.cpp
     src/trafficwidget.h
     src/profilestorage_json.cpp
+    src/commandparser.h
+    src/commandparser.cpp
+    src/operationresult.h
+    src/iptablesconnector.h
+    src/trafficconnector.h
+    src/trafficsample.h
+    src/profilerule.h
+    src/ruleprofile.h
+    src/profilestorage.h
+    src/profilestorage_json.h
 )
 
 target_link_libraries(iptables-ui PRIVATE Qt6::Widgets)
