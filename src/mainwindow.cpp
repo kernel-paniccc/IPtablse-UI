@@ -10,6 +10,7 @@
 #include <QPushButton>
 #include <QTabWidget>
 #include <QTableWidget>
+#include <QMessageBox>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QSpinBox>
@@ -85,6 +86,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *profileLayout = new QVBoxLayout(profilePage);
     auto *profileTable = new QTableWidget(0, 4, profilePage);
     profileTable->setHorizontalHeaderLabels({"Цепочка", "Протокол", "Порт назначения", "Действие"});
+    profileTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     profileTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     auto *profileButtons = new QHBoxLayout;
     auto *editRuleButton = new QPushButton("Изменить", profilePage);
@@ -191,7 +193,9 @@ MainWindow::MainWindow(QWidget *parent)
         profileTable->setItem(row, 0, chain);
         profileTable->setItem(row, 1, new QTableWidgetItem(rule.protocol));
         profileTable->setItem(row, 2, new QTableWidgetItem(QString::number(rule.destinationPort)));
-        profileTable->setItem(row, 3, new QTableWidgetItem(rule.action));
+        auto *action = new QTableWidgetItem(rule.action);
+        action->setBackground(actionColor(rule.action));
+        profileTable->setItem(row, 3, action);
     };
     connect(addRuleButton, &QPushButton::clicked, this, [this, profileTable, formRule, showRule] {
         auto rule = formRule(0);
@@ -219,10 +223,32 @@ MainWindow::MainWindow(QWidget *parent)
     });
     connect(deleteRuleButton, &QPushButton::clicked, this, [=] {
         const int row = profileTable->currentRow();
-        if (row >= 0 && profile_.removeRule(profileTable->item(row, 0)->data(Qt::UserRole).toInt()))
+        if (row >= 0 && QMessageBox::question(this, "Удаление правила", "Удалить выбранное правило?",
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes
+                && profile_.removeRule(profileTable->item(row, 0)->data(Qt::UserRole).toInt()))
             profileTable->removeRow(row);
     });
+    auto *editHint = new QLabel(
+        "Чтобы изменить правило, выбери строку, "
+        "поменяй значения в форме и нажми «Изменить».",
+        profilePage
+    );
+    editHint->setWordWrap(true);
+    profileLayout->addWidget(editHint);
     profileLayout->addWidget(profileTable);
+    auto *profileRuleCount = new QLabel(profilePage);
+    profileLayout->addWidget(profileRuleCount);
+
+    const auto updateProfileRuleCount = [profileTable, profileRuleCount] {
+        profileRuleCount->setText(QString("Правил: %1").arg(profileTable->rowCount()));
+    };
+
+    connect(profileTable->model(), &QAbstractItemModel::rowsInserted,
+            this, updateProfileRuleCount);
+    connect(profileTable->model(), &QAbstractItemModel::rowsRemoved,
+            this, updateProfileRuleCount);
+
+    updateProfileRuleCount();
 
     setCentralWidget(tabs);
     setStyleSheet(R"(
