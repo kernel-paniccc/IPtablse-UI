@@ -312,8 +312,8 @@ MainWindow::MainWindow(QWidget *parent)
                 if (reply->error() == QNetworkReply::NoError) {
                     if (write) {
                         statusBar()->showMessage("Профиль сохранён в БД", 4000);
-                    } else {
-                        applyProfile(ProfileStorageJson::decode(reply->readAll()));
+                    } else if (applyProfile(ProfileStorageJson::decode(reply->readAll()))) {
+                        statusBar()->showMessage("Профиль загружен из БД", 4000);
                     }
                     profileRevision_ = reply->rawHeader("ETag");
                 } else {
