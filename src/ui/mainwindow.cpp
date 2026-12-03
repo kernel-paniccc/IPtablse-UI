@@ -257,7 +257,7 @@ MainWindow::MainWindow(QWidget *parent)
     const auto applyProfile = [this, profileTable, showRule](StorageResult result) {
         if (!result.success || !profile_.replaceRules(result.rules, &result.errorMessage)) {
             QMessageBox::warning(this, "Загрузка профиля", result.errorMessage);
-            return;
+            return false;
         }
         profileTable->setRowCount(0);
         for (const auto &rule : profile_.rules()) {
@@ -265,6 +265,7 @@ MainWindow::MainWindow(QWidget *parent)
             profileTable->insertRow(row);
             showRule(row, rule);
         }
+        return true;
     };
     const auto snapshot = [this] {
         return QList<ProfileRule>(profile_.rules().begin(), profile_.rules().end());
@@ -277,9 +278,11 @@ MainWindow::MainWindow(QWidget *parent)
         auto *exportButton = new QPushButton("Экспорт файла", profilePage);
         storageButtons->addWidget(importButton);
         storageButtons->addWidget(exportButton);
-        connect(importButton, &QPushButton::clicked, this, [=] {
-            applyProfile(ProfileStorageJson().load(filePath));
-        });
+    connect(importButton, &QPushButton::clicked, this, [=] {
+         if (applyProfile(ProfileStorageJson().load(filePath))) {
+             statusBar()->showMessage("Профиль импортирован из файла", 4000);
+         }
+     });
         connect(exportButton, &QPushButton::clicked, this, [=] {
             QString error;
             if (ProfileStorageJson().save(snapshot(), filePath, &error)) {
