@@ -282,8 +282,11 @@ MainWindow::MainWindow(QWidget *parent)
         });
         connect(exportButton, &QPushButton::clicked, this, [=] {
             QString error;
-            if (!ProfileStorageJson().save(snapshot(), filePath, &error))
+            if (ProfileStorageJson().save(snapshot(), filePath, &error)) {
+                statusBar()->showMessage("Профиль экспортирован в файл", 4000);
+            } else {
                 QMessageBox::warning(this, "Экспорт профиля", error);
+            }
         });
     }
     const QUrl endpoint(qEnvironmentVariable("PROFILE_URL"));
