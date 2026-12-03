@@ -1,5 +1,5 @@
 #include "mainwindow.h"
-#include "iptablesloader.h"
+#include "monitoring/iptablesloader.h"
 #include "trafficwidget.h"
 
 #include <QAbstractItemView>
@@ -10,6 +10,9 @@
 #include <QPushButton>
 #include <QTabWidget>
 #include <QTableWidget>
+#include "storage/profilestorage_json.h"
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include <QMessageBox>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -249,6 +252,73 @@ MainWindow::MainWindow(QWidget *parent)
             this, updateProfileRuleCount);
 
     updateProfileRuleCount();
+
+    const auto applyProfile = [this, profileTable, showRule](StorageResult result) {
+        if (!result.success || !profile_.replaceRules(result.rules, &result.errorMessage)) {
+            QMessageBox::warning(this, "Загрузка профиля", result.errorMessage);
+            return;
+        }
+        profileTable->setRowCount(0);
+        for (const auto &rule : profile_.rules()) {
+            const int row = profileTable->rowCount();
+            profileTable->insertRow(row);
+            showRule(row, rule);
+        }
+    };
+    const auto snapshot = [this] {
+        return QList<ProfileRule>(profile_.rules().begin(), profile_.rules().end());
+    };
+    auto *storageButtons = new QHBoxLayout;
+    profileLayout->addLayout(storageButtons);
+    const QString filePath = qEnvironmentVariable("PROFILE_FILE");
+    if (!filePath.isEmpty()) {
+        auto *importButton = new QPushButton("Импорт файла", profilePage);
+        auto *exportButton = new QPushButton("Экспорт файла", profilePage);
+        storageButtons->addWidget(importButton);
+        storageButtons->addWidget(exportButton);
+        connect(importButton, &QPushButton::clicked, this, [=] {
+            applyProfile(ProfileStorageJson().load(filePath));
+        });
+        connect(exportButton, &QPushButton::clicked, this, [=] {
+            QString error;
+            if (!ProfileStorageJson().save(snapshot(), filePath, &error))
+                QMessageBox::warning(this, "Экспорт профиля", error);
+        });
+    }
+    const QUrl endpoint(qEnvironmentVariable("PROFILE_URL"));
+    if (!endpoint.isEmpty()) {
+        auto *network = new QNetworkAccessManager(this);
+        auto *load = new QPushButton("Загрузить из БД", profilePage);
+        auto *save = new QPushButton("Сохранить в БД", profilePage);
+        storageButtons->addWidget(load);
+        storageButtons->addWidget(save);
+        const auto transfer = [=](bool write) {
+            profilePage->setEnabled(false);
+            QNetworkRequest request(endpoint);
+            request.setTransferTimeout(10000);
+            request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+            request.setRawHeader("If-Match", profileRevision_);
+            auto *reply = write ? network->put(request, ProfileStorageJson::encode(snapshot()))
+                                : network->get(request);
+            connect(reply, &QNetworkReply::finished, this, [=] {
+                profilePage->setEnabled(true);
+                if (reply->error() == QNetworkReply::NoError) {
+                    if (!write) applyProfile(ProfileStorageJson::decode(reply->readAll()));
+                    profileRevision_ = reply->rawHeader("ETag");
+                } else {
+                    const bool stale = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 412;
+                    if (stale) profileRevision_.clear();
+                    QMessageBox::warning(this, "Хранилище профиля", stale
+                        ? QString("Профиль изменён. Загрузите актуальную версию.") : reply->errorString());
+                }
+                save->setEnabled(!profileRevision_.isEmpty());
+                reply->deleteLater();
+            });
+        };
+        connect(load, &QPushButton::clicked, this, [=] { transfer(false); });
+        connect(save, &QPushButton::clicked, this, [=] { transfer(true); });
+        transfer(false);
+    }
 
     setCentralWidget(tabs);
     setStyleSheet(R"(

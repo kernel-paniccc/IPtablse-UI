@@ -1,6 +1,6 @@
 #pragma once
 
-#include "profilerule.h"
+#include "profile/profilerule.h"
 #include <QList>
 #include <QString>
 

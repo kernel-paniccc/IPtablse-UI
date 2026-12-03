@@ -6,22 +6,23 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
 
 qt_add_executable(iptables-ui
-    src/ruleprofile.cpp
+    src/profile/ruleprofile.cpp
     src/main.cpp
-    src/mainwindow.cpp
-    src/mainwindow.h
-    src/iptablesrule.h 
-    src/iptablesloader.cpp
-    src/iptablesloader.h
-    src/networkmonitor.cpp
-    src/networkmonitor.h
-    src/trafficwidget.cpp
-    src/trafficwidget.h
-    src/profilestorage_json.cpp
+    src/ui/mainwindow.cpp
+    src/ui/mainwindow.h
+    src/monitoring/iptablesrule.h
+    src/monitoring/iptablesloader.cpp
+    src/monitoring/iptablesloader.h
+    src/monitoring/networkmonitor.cpp
+    src/monitoring/networkmonitor.h
+    src/ui/trafficwidget.cpp
+    src/ui/trafficwidget.h
+    src/storage/profilestorage_json.cpp
 )
 
-target_link_libraries(iptables-ui PRIVATE Qt6::Widgets)
+target_include_directories(iptables-ui PRIVATE src)
+target_link_libraries(iptables-ui PRIVATE Qt6::Widgets Qt6::Network)
 
