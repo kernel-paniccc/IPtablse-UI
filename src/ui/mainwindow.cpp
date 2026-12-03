@@ -17,6 +17,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QSpinBox>
+#include <QStatusBar>
 
 namespace {
 QColor actionColor(const QString &action)
@@ -303,7 +304,11 @@ MainWindow::MainWindow(QWidget *parent)
             connect(reply, &QNetworkReply::finished, this, [=] {
                 profilePage->setEnabled(true);
                 if (reply->error() == QNetworkReply::NoError) {
-                    if (!write) applyProfile(ProfileStorageJson::decode(reply->readAll()));
+                    if (write) {
+                        statusBar()->showMessage("Профиль сохранён в БД", 4000);
+                    } else {
+                        applyProfile(ProfileStorageJson::decode(reply->readAll()));
+                    }
                     profileRevision_ = reply->rawHeader("ETag");
                 } else {
                     const bool stale = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 412;
