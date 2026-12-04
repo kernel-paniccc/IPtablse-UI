@@ -16,7 +16,10 @@
 #include <QSpinBox>
 
 #include "profilestorage_json.h"
+#include "commandparser.h"
+#include <QLineEdit>
 #include <QFileDialog>
+
 
 namespace {
 QColor actionColor(const QString &action)
@@ -277,6 +280,47 @@ MainWindow::MainWindow(QWidget *parent)
             const int row = profileTable->rowCount();
             profileTable->insertRow(row);
             showRule(row, rule);
+        }
+    });
+    auto *commandLayout = new QHBoxLayout;
+    commandLayout->addWidget(new QLabel("Команда:", profilePage));
+    auto *commandInput = new QLineEdit(profilePage);
+    commandInput->setPlaceholderText("filter tcp / find 443 / reset");
+    commandLayout->addWidget(commandInput, 1);
+    profileLayout->addLayout(commandLayout);
+
+    auto *commandStatus = new QLabel(profilePage);
+    commandStatus->setWordWrap(true);
+    profileLayout->addWidget(commandStatus);
+
+    const auto redrawProfileTable = [profileTable, showRule](const std::vector<ProfileRule> &rules) {
+        profileTable->setRowCount(0);
+        for (const auto &rule : rules) {
+            const int row = profileTable->rowCount();
+            profileTable->insertRow(row);
+            showRule(row, rule);
+        }
+    };
+
+    connect(commandInput, &QLineEdit::returnPressed, this,
+            [this, commandInput, commandStatus, redrawProfileTable] {
+        const ParsedCommand parsed = CommandParser::parse(commandInput->text());
+
+        if (!parsed.errorMessage.isEmpty()) {
+            commandStatus->setStyleSheet("color: #b91c1c;");
+            commandStatus->setText(parsed.errorMessage);
+            return;
+        }
+
+        commandStatus->clear();
+        commandStatus->setStyleSheet("");
+
+        if (parsed.command == "filter") {
+            redrawProfileTable(profile_.filterByProtocol(parsed.argument));
+        } else if (parsed.command == "find") {
+            redrawProfileTable(profile_.filterByPort(parsed.argument.toInt()));
+        } else {
+            redrawProfileTable(profile_.rules());
         }
     });
     auto *editHint = new QLabel(
