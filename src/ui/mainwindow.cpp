@@ -342,13 +342,14 @@ MainWindow::MainWindow(QWidget *parent)
                 profilePage->setEnabled(true);
                 if (reply->error() == QNetworkReply::NoError) {
                     if (write) {
+                        profileRevision_ = reply->rawHeader("ETag");
                         unsavedChangesLabel->clear();
                         statusBar()->showMessage("Профиль сохранён в БД", 4000);
                     } else if (applyProfile(ProfileStorageJson::decode(reply->readAll()))) {
+                        profileRevision_ = reply->rawHeader("ETag");
                         unsavedChangesLabel->clear();
                         statusBar()->showMessage("Профиль загружен из БД", 4000);
                     }
-                    profileRevision_ = reply->rawHeader("ETag");
                 } else {
                     const bool stale = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 412;
                     if (stale) profileRevision_.clear();
