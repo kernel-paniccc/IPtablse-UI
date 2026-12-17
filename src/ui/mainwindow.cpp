@@ -266,6 +266,20 @@ MainWindow::MainWindow(QWidget *parent)
             this, markProfileChanged);
     connect(profileTable->model(), &QAbstractItemModel::dataChanged,
             this, markProfileChanged);
+    
+    const auto confirmProfileReplacement = [this, unsavedChangesLabel] {
+        if (unsavedChangesLabel->text().isEmpty()) {
+            return true;
+        }
+
+        return QMessageBox::question(
+            this,
+            "Несохранённые изменения",
+            "Текущие правки будут потеряны. Заменить профиль?",
+            QMessageBox::Yes | QMessageBox::No,
+            QMessageBox::No
+        ) == QMessageBox::Yes;
+    };
 
     const auto applyProfile = [this, profileTable, showRule](StorageResult result) {
         if (!result.success || !profile_.replaceRules(result.rules, &result.errorMessage)) {
@@ -292,6 +306,9 @@ MainWindow::MainWindow(QWidget *parent)
         storageButtons->addWidget(importButton);
         storageButtons->addWidget(exportButton);
     connect(importButton, &QPushButton::clicked, this, [=] {
+            if (!confirmProfileReplacement()) {
+                return;
+            }
             if (applyProfile(ProfileStorageJson().load(filePath))) {
                 markProfileChanged();
                 statusBar()->showMessage("Профиль импортирован из файла", 4000);
@@ -342,7 +359,11 @@ MainWindow::MainWindow(QWidget *parent)
                 reply->deleteLater();
             });
         };
-        connect(load, &QPushButton::clicked, this, [=] { transfer(false); });
+        connect(load, &QPushButton::clicked, this, [=] {
+            if (confirmProfileReplacement()) {
+                transfer(false);
+            }
+        });
         connect(save, &QPushButton::clicked, this, [=] { transfer(true); });
         transfer(false);
     }
