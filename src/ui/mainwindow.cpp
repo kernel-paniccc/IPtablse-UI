@@ -253,6 +253,19 @@ MainWindow::MainWindow(QWidget *parent)
             this, updateProfileRuleCount);
 
     updateProfileRuleCount();
+    auto *unsavedChangesLabel = new QLabel(profilePage);
+    profileLayout->addWidget(unsavedChangesLabel);
+
+    const auto markProfileChanged = [unsavedChangesLabel] {
+        unsavedChangesLabel->setText("Есть несохранённые изменения");
+    };
+
+    connect(profileTable->model(), &QAbstractItemModel::rowsInserted,
+            this, markProfileChanged);
+    connect(profileTable->model(), &QAbstractItemModel::rowsRemoved,
+            this, markProfileChanged);
+    connect(profileTable->model(), &QAbstractItemModel::dataChanged,
+            this, markProfileChanged);
 
     const auto applyProfile = [this, profileTable, showRule](StorageResult result) {
         if (!result.success || !profile_.replaceRules(result.rules, &result.errorMessage)) {
@@ -279,9 +292,10 @@ MainWindow::MainWindow(QWidget *parent)
         storageButtons->addWidget(importButton);
         storageButtons->addWidget(exportButton);
     connect(importButton, &QPushButton::clicked, this, [=] {
-         if (applyProfile(ProfileStorageJson().load(filePath))) {
-             statusBar()->showMessage("Профиль импортирован из файла", 4000);
-         }
+            if (applyProfile(ProfileStorageJson().load(filePath))) {
+                markProfileChanged();
+                statusBar()->showMessage("Профиль импортирован из файла", 4000);
+            }
      });
         connect(exportButton, &QPushButton::clicked, this, [=] {
             QString error;
@@ -311,8 +325,10 @@ MainWindow::MainWindow(QWidget *parent)
                 profilePage->setEnabled(true);
                 if (reply->error() == QNetworkReply::NoError) {
                     if (write) {
+                        unsavedChangesLabel->clear();
                         statusBar()->showMessage("Профиль сохранён в БД", 4000);
                     } else if (applyProfile(ProfileStorageJson::decode(reply->readAll()))) {
+                        unsavedChangesLabel->clear();
                         statusBar()->showMessage("Профиль загружен из БД", 4000);
                     }
                     profileRevision_ = reply->rawHeader("ETag");
