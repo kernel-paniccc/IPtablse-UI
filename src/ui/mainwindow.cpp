@@ -332,6 +332,9 @@ MainWindow::MainWindow(QWidget *parent)
         storageButtons->addWidget(save);
         const auto transfer = [=](bool write) {
             profilePage->setEnabled(false);
+            statusBar()->showMessage(
+                write ? "Сохранение профиля…" : "Загрузка профиля…"
+            );
             QNetworkRequest request(endpoint);
             request.setTransferTimeout(10000);
             request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
@@ -340,6 +343,7 @@ MainWindow::MainWindow(QWidget *parent)
                                 : network->get(request);
             connect(reply, &QNetworkReply::finished, this, [=] {
                 profilePage->setEnabled(true);
+                statusBar()->clearMessage();
                 if (reply->error() == QNetworkReply::NoError) {
                     if (write) {
                         profileRevision_ = reply->rawHeader("ETag");
